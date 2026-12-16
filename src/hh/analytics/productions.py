@@ -183,7 +183,9 @@ def production_performances(
 
     Input is the enriched registrations table; output aggregates registrations to the
     performance (event) level, drops excluded and unmatched events, and labels each performance
-    with its production run ("<title> (<year of run's first performance>)").
+    with its production run ("<title> (<year of run's first performance>)"). ``is_youth`` is True
+    for every performance of a run that Neon's titles mark as a youth program (the
+    ``is_youth_program`` indicator; False throughout if the input lacks that column).
     """
     d = regs[
         (regs["event_majorcat"] == "performance") & (regs["event_minorcat"].isin(minorcats))
@@ -192,10 +194,16 @@ def production_performances(
     d["production"] = d["event_name"].map(match_production)
     d = d.dropna(subset=["production"])
     d["attendees"] = d["tickets"].map(count_succeeded_attendees)
+    if "is_youth_program" not in d.columns:
+        d["is_youth_program"] = False
 
     perf = (
         d.groupby(["production", "swept_event_id", "event_name", "starts_on"])
-        .agg(attendees=("attendees", "sum"), registrations=("registration_id", "count"))
+        .agg(
+            attendees=("attendees", "sum"),
+            registrations=("registration_id", "count"),
+            is_youth=("is_youth_program", "any"),
+        )
         .reset_index()
         .sort_values(["production", "starts_on"])
     )
@@ -207,6 +215,7 @@ def production_performances(
     perf["run_seq"] = new_run.groupby(perf["production"]).cumsum()
     run_year = perf.groupby(["production", "run_seq"])["starts_on"].transform("min").dt.year
     perf["production_run"] = perf["production"] + " (" + run_year.astype(str) + ")"
+    perf["is_youth"] = perf.groupby("production_run")["is_youth"].transform("any")
     return perf.sort_values("starts_on").reset_index(drop=True)
 
 
@@ -215,3 +224,47 @@ def full_weekend_runs(perf: pd.DataFrame) -> pd.DataFrame:
     days = perf.groupby("production_run")["weekday"].agg(set)
     qualifying = days[days.map(lambda s: {"Friday", "Saturday", "Sunday"} <= s)].index
     return perf[perf["production_run"].isin(qualifying)].copy()
+
+
+WEEKEND_DAYS = ["Friday", "Saturday", "Sunday"]
+
+
+def youth_views(perf: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """The same performances with, without, and only youth shows.
+
+    Youth shows draw a family audience whose day preferences may differ, so day-of-week results
+    are reported with and without them.
+    """
+    return {
+        "All theater runs": perf,
+        "Without youth shows": perf[~perf["is_youth"]],
+        "Youth shows only": perf[perf["is_youth"]],
+    }
+
+
+def weekend_day_comparison(perf: pd.DataFrame, min_attendees: int = 30) -> pd.DataFrame:
+    """Friday/Saturday/Sunday attendees per performance, one row per youth view.
+
+    Input is the output of ``full_weekend_runs``. "Best day" compares each run's own
+    per-performance rates, over runs with at least ``min_attendees`` Friday-Sunday attendees
+    (a handful of tickets says nothing about day preference).
+    """
+    rows = {}
+    for label, view in youth_views(perf[perf["weekday"].isin(WEEKEND_DAYS)]).items():
+        if view.empty:
+            continue
+        size = view.groupby("production_run")["attendees"].transform("sum")
+        rates = (
+            view[size >= min_attendees]
+            .groupby(["production_run", "weekday"])["attendees"]
+            .mean()
+            .unstack()
+        )
+        rows[label] = {
+            "runs": view["production_run"].nunique(),
+            "performances": len(view),
+            **view.groupby("weekday")["attendees"].mean().reindex(WEEKEND_DAYS).to_dict(),
+            "Sunday best": int((rates.idxmax(axis=1) == "Sunday").sum()) if len(rates) else 0,
+            "runs compared": len(rates),
+        }
+    return pd.DataFrame.from_dict(rows, orient="index")

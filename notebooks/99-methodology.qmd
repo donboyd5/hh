@@ -221,8 +221,9 @@ manually curated mapping from event names to productions (`hh.analytics.producti
 
 - **Mapping.** Every theater event with registrations matches a production title pattern or an
   exclusion (a test checks this against the latest Neon pull, so each new season's titles must be
-  added). Free, unticketed shows have no registrations and so no attendance here. For music and opera, only titles with multiple performances are mapped;
-  one-off concerts cannot form a run and are dropped.
+  added). Free, unticketed shows have no registrations and so no attendance here. For music and
+  opera, only titles with multiple performances are mapped; one-off concerts cannot form a run
+  and are dropped.
 - **Runs.** A production's performances are split into separate runs when consecutive dates are
   more than 45 days apart — this separates recurring titles (Winter Carnival of New Work,
   Whispering Bones, Bread & Puppet) into their yearly runs.
@@ -231,5 +232,9 @@ manually curated mapping from event names to productions (`hh.analytics.producti
   productions, day-long special events, and weekday 10 am school shows.
 - **Full-weekend runs.** The within-run day-of-week analysis keeps only runs that played all
   three of Friday, Saturday, and Sunday, so day comparisons hold the production constant.
+- **Youth shows.** A run is a youth show if Neon's event category or title marks any of its
+  performances as youth programming (for example "Youth Edition" or "Teen Edition"). Day-of-week
+  results for theater are shown with and without these runs. "Best day" compares each run's own
+  attendees per performance and leaves out runs with fewer than 30 Friday–Sunday attendees.
 - **Time slots.** A performance is classified a *matinee* if its name contains "2 pm" or
   "matinee"; otherwise *evening*.

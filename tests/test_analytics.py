@@ -194,6 +194,56 @@ def test_theater_productions_mapping_and_runs():
     assert set(fw["production_run"]) == {"Fun Home (2023)"}
 
 
+def test_weekend_day_comparison_separates_youth_shows():
+    from hh.analytics.productions import (
+        full_weekend_runs,
+        production_performances,
+        weekend_day_comparison,
+    )
+
+    def night(eid, name, date, n, youth):
+        return {
+            "registration_id": f"r{eid}",
+            "swept_event_id": eid,
+            "event_name": name,
+            "starts_on": pd.Timestamp(date),
+            "event_majorcat": "performance",
+            "event_minorcat": "theater",
+            "is_youth_program": youth,
+            "tickets": [{"attendees": [{"registrationStatus": "SUCCEEDED"}] * n}],
+        }
+
+    youth = "Hadestown - Teen Edition Theater Performance - "
+    regs = pd.DataFrame(
+        [
+            night("e1", "Fun Home - Friday", "2023-02-03", 20, False),
+            night("e2", "Fun Home - Saturday", "2023-02-04", 30, False),
+            night("e3", "Fun Home - Sunday", "2023-02-05", 60, False),
+            night("e4", youth + "Friday", "2026-07-24", 100, True),
+            night("e5", youth + "Saturday", "2026-07-25", 50, True),
+            # one unflagged night must not split a youth run across the two views
+            night("e6", youth + "Sunday", "2026-07-26", 80, False),
+            # below the size floor: counted in the averages, not in the best-day tally
+            night("e7", "Eurydice - Friday", "2025-10-03", 2, False),
+            night("e8", "Eurydice - Saturday", "2025-10-04", 3, False),
+            night("e9", "Eurydice - Sunday", "2025-10-05", 4, False),
+        ]
+    )
+    c = weekend_day_comparison(full_weekend_runs(production_performances(regs)))
+    assert c["runs"].to_dict() == {
+        "All theater runs": 3, "Without youth shows": 2, "Youth shows only": 1
+    }
+    assert c.loc["Without youth shows", ["Friday", "Saturday", "Sunday"]].tolist() == [11, 16.5, 32]
+    assert c.loc["Youth shows only", ["Friday", "Saturday", "Sunday"]].tolist() == [100, 50, 80]
+    assert c["Sunday best"].tolist() == [1, 1, 0]
+    assert c["runs compared"].tolist() == [2, 1, 1]
+
+    # without the indicator column nothing is youth, and the empty view is dropped
+    plain = production_performances(regs.drop(columns="is_youth_program"))
+    assert not plain["is_youth"].any()
+    assert "Youth shows only" not in weekend_day_comparison(plain).index
+
+
 def test_opera_music_mapping():
     from hh.analytics.productions import (
         is_excluded,
