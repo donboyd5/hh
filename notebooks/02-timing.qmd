@@ -25,7 +25,13 @@ import plotly.express as px
 from hh.io import read_parquet
 from hh.viz import style, BLUE, CATEGORICAL
 from hh.analytics.timing import WEEKDAY_ORDER
-from hh.analytics.productions import production_performances, full_weekend_runs, time_slot
+from hh.analytics.productions import (
+    full_weekend_runs,
+    production_performances,
+    time_slot,
+    weekend_day_comparison,
+    youth_views,
+)
 
 regs = read_parquet("processed", "registrations_enriched.parquet")
 perf = production_performances(regs, minorcats=("theater",))
@@ -71,12 +77,38 @@ runs play Saturday twice (matinee + evening). Per performance the three days are
 tied: Friday `{python} per_perf['Friday']`, Saturday `{python} per_perf['Saturday']`, and Sunday
 `{python} per_perf['Sunday']` attendees per show.**
 
+Youth shows draw a family audience that may favor different days, so here are attendees per show
+with and without them:
+
+```{python}
+#| label: tab-youth-comparison
+def show_comparison(c):
+    out = c.drop(columns=["Sunday best", "runs compared"]).rename(
+        columns={d: f"{d} per show" for d in ("Friday", "Saturday", "Sunday")}
+    )
+    out["runs where Sunday drew best"] = [
+        f"{b} of {n}" for b, n in zip(c["Sunday best"], c["runs compared"])
+    ]
+    return out.style.format("{:.1f}", subset=[x for x in out.columns if x.endswith("per show")])
+
+youth_cmp = weekend_day_comparison(fw)
+youth_runs = fw.loc[fw["is_youth"], "production_run"].unique()
+show_comparison(youth_cmp)
+```
+
+Friday–Sunday performances only; the last column leaves out runs with fewer than 30 attendees.
+The youth shows are `{python} " and ".join(youth_runs)`. **Without them, Friday drew
+`{python} f"{youth_cmp.loc['Without youth shows', 'Friday']:.0f}"`, Saturday
+`{python} f"{youth_cmp.loc['Without youth shows', 'Saturday']:.0f}"`, and Sunday
+`{python} f"{youth_cmp.loc['Without youth shows', 'Sunday']:.0f}"` attendees per show.** The same
+comparison since 2021 is [below](#with-and-without-youth-shows-since-2021).
+
 How each production splits across the three days (runs with fewer than 30 Fri–Sun attendees are
 left off the chart but appear in the table below):
 
 ```{python}
 #| label: fig-run-day-share
-#| fig-cap: "Share of each run's Fri–Sun attendees by day — one bar per production run, oldest at top"
+#| fig-cap: "Share of each run's Fri–Sun attendees by day — one bar per production run, newest at top"
 wk = fw[fw["weekday"].isin(["Friday", "Saturday", "Sunday"])]
 run_day = wk.groupby(["production_run", "weekday"], as_index=False)["attendees"].sum()
 run_day["share"] = run_day["attendees"] / run_day.groupby("production_run")[
@@ -108,6 +140,7 @@ fig.update_layout(
     xaxis_tickformat=".0%",
     xaxis_title="Share of run's Fri–Sun attendees",
     yaxis_title="",
+    yaxis_dtick=1,  # label every run; plotly otherwise thins them
 )
 style(fig).show()
 ```
@@ -150,10 +183,18 @@ slot = (
     .reindex(["matinee", "evening"])
 )
 slot["attendees per performance"] = slot["attendees"] / slot["performances"]
+slot["per performance, without youth shows"] = (
+    sat[~sat["is_youth"]].groupby("slot")["attendees"].mean()
+)
 mat_rate = f"{slot.loc['matinee', 'attendees per performance']:.0f}"
 eve_rate = f"{slot.loc['evening', 'attendees per performance']:.0f}"
 slot.style.format(
-    {"performances": "{:,}", "attendees": "{:,}", "attendees per performance": "{:.1f}"}
+    {
+        "performances": "{:,}",
+        "attendees": "{:,}",
+        "attendees per performance": "{:.1f}",
+        "per performance, without youth shows": "{:.1f}",
+    }
 )
 ```
 
@@ -184,6 +225,9 @@ run_rate["rate"] = run_rate["attendees"] / run_rate["performances"]
 run_rate["run_start"] = run_rate["production_run"].map(
     wk.groupby("production_run")["starts_on"].min()
 )
+run_rate["audience"] = run_rate["production_run"].isin(youth_runs).map(
+    {True: "youth show", False: "other theater"}
+)
 
 recent = run_rate[run_rate["run_start"] >= "2021-01-01"]
 best_day = recent.loc[recent.groupby("production_run")["rate"].idxmax(), "weekday"]
@@ -191,28 +235,39 @@ n_recent = recent["production_run"].nunique()
 n_recent_sun = int((best_day == "Sunday").sum())
 
 wk_periods = wk.assign(period=period(wk["starts_on"].dt.year))
-pd_rate = (
-    wk_periods.groupby(["period", "weekday"], observed=True)
-    .agg(performances=("attendees", "count"), attendees=("attendees", "sum"))
-    .reset_index()
-)
-pd_rate["rate"] = pd_rate["attendees"] / pd_rate["performances"]
+
+def period_rates(d):
+    out = (
+        d.groupby(["period", "weekday"], observed=True)
+        .agg(performances=("attendees", "count"), attendees=("attendees", "sum"))
+        .reset_index()
+    )
+    out["rate"] = out["attendees"] / out["performances"]
+    return out
+
+pd_rate = period_rates(wk_periods)
 rate_of = lambda p, d: pd_rate.set_index(["period", "weekday"])["rate"].loc[(p, d)]
 ```
 
-One dot per run and day — each run's attendees per performance on Fridays, Saturdays, and
-Sundays:
+One marker per run and day — each run's attendees per performance on Fridays, Saturdays, and
+Sundays. Youth shows are open diamonds, and the guide lines (5-run rolling averages) leave them
+out:
 
 ```{python}
 #| label: fig-run-rate-over-time
-#| fig-cap: "Attendees per performance by day, one point per full-weekend theater run"
+#| fig-cap: "Attendees per performance by day, one marker per full-weekend theater run"
 fig = px.scatter(
     run_rate.sort_values("run_start"),
     x="run_start",
     y="rate",
     color="weekday",
     color_discrete_map=DAY_COLORS,
-    category_orders={"weekday": ["Friday", "Saturday", "Sunday"]},
+    symbol="audience",
+    symbol_map={"other theater": "circle", "youth show": "diamond-open"},
+    category_orders={
+        "weekday": ["Friday", "Saturday", "Sunday"],
+        "audience": ["other theater", "youth show"],
+    },
     hover_name="production_run",
     custom_data=["performances", "attendees"],
 )
@@ -223,7 +278,9 @@ fig.update_traces(
     )
 )
 for d in ("Friday", "Saturday", "Sunday"):  # 5-run rolling average as a guide line
-    s = run_rate[run_rate["weekday"] == d].sort_values("run_start")
+    s = run_rate[
+        (run_rate["weekday"] == d) & (run_rate["audience"] == "other theater")
+    ].sort_values("run_start")
     fig.add_scatter(
         x=s["run_start"],
         y=s["rate"].rolling(5, center=True, min_periods=3).mean(),
@@ -239,27 +296,32 @@ fig.update_layout(
 style(fig).show()
 ```
 
-Aggregated to periods:
+Aggregated to periods, with and without the youth shows:
 
 ```{python}
 #| label: fig-run-rate-periods
-#| fig-cap: "Attendees per performance by day and period, full-weekend theater runs only"
+#| fig-cap: "Attendees per performance by day and period, full-weekend theater runs, with and without youth shows"
+VIEWS = ["All theater runs", "Without youth shows"]
+views = youth_views(wk_periods)
 fig = px.bar(
-    pd_rate,
+    pd.concat([period_rates(views[v]).assign(view=v) for v in VIEWS]),
     x="period",
     y="rate",
     color="weekday",
     barmode="group",
     color_discrete_map=DAY_COLORS,
-    category_orders={"period": PERIODS, "weekday": ["Friday", "Saturday", "Sunday"]},
+    facet_col="view",
+    category_orders={
+        "period": PERIODS, "weekday": ["Friday", "Saturday", "Sunday"], "view": VIEWS
+    },
     custom_data=["performances"],
 )
 fig.update_traces(
     hovertemplate="%{y:.1f} attendees/perf (%{customdata[0]} shows)<extra>%{fullData.name}</extra>"
 )
-fig.update_layout(
-    xaxis_title="Period", yaxis_title="Attendees per performance", legend_title=""
-)
+fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
+fig.update_xaxes(title="")
+fig.update_layout(yaxis_title="Attendees per performance", legend_title="")
 style(fig).show()
 ```
 
@@ -277,6 +339,23 @@ Recent-period caveats: 2021–2026 rests on `{python} f"{n_recent}"` runs
 (`{python} f"{int(wk_periods[wk_periods['period'] == '2021–2026'].shape[0])}"` performances),
 and recent runs rarely schedule Saturday matinees, which used to pull Saturday's average down —
 yet Sunday leads anyway.
+
+### With and without youth shows, since 2021
+
+```{python}
+#| label: tab-youth-comparison-recent
+recent_cmp = weekend_day_comparison(fw[fw["starts_on"] >= "2021-01-01"])
+rc = lambda v, d: f"{recent_cmp.loc[v, d]:.0f}"
+show_comparison(recent_cmp)
+```
+
+**Without youth shows, Sunday drew `{python} rc('Without youth shows', 'Sunday')` attendees per
+show since 2021, versus `{python} rc('Without youth shows', 'Friday')` on Friday and
+`{python} rc('Without youth shows', 'Saturday')` on Saturday, and was the best day in
+`{python} f"{recent_cmp.loc['Without youth shows', 'Sunday best']}"` of
+`{python} f"{recent_cmp.loc['Without youth shows', 'runs compared']}"` runs.** The youth rows
+rest on only `{python} f"{recent_cmp.loc['Youth shows only', 'runs']}"` runs
+(`{python} f"{recent_cmp.loc['Youth shows only', 'performances']}"` performances).
 
 ## Do opera and music runs behave the same way?
 
