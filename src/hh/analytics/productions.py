@@ -6,8 +6,9 @@ performances into runs (a new run starts after a gap of more than RUN_GAP_DAYS),
 true headcount: ticket attendees with registrationStatus SUCCEEDED (a registration averages
 about two attendees, so registration counts understate headcount).
 
-Coverage differs by category: the theater pattern list is exhaustive (every theater event
-matches a pattern or an exclusion), while music/opera patterns cover only the titles that had
+Coverage differs by category: the theater pattern list is exhaustive (every theater event with
+registrations matches a pattern or an exclusion; ``tests/test_r_validation.py`` checks this on
+the latest pull, so new titles must be added each season), while music/opera patterns cover only the titles that had
 multiple performances — one-off concerts are left unmatched and dropped, since they cannot form
 a multi-day run. Use ``unmatched_events`` to audit what a category drops.
 
@@ -92,6 +93,10 @@ PRODUCTION_PATTERNS = [
     (r"Eurydice", "Eurydice"),
     (r"Fefu and Her Friends", "Fefu and Her Friends"),
     (r"Sunday in The Park with George", "Sunday in the Park with George"),
+    (r"^Hadestown - Teen Edition", "Hadestown: Teen Edition (youth)"),
+    (r"^Once Upon A Mattress - Youth Edition", "Once Upon a Mattress (youth)"),
+    (r"The Last Orchid Farm in Cuba", "The Last Orchid Farm in Cuba"),
+    (r"^Sylvia by A\.R\. Gurney", "Sylvia"),
     # Opera (Hubbard Hall Opera Theater summer festivals and other staged opera).
     (r"Barber of Seville", "The Barber of Seville (opera)"),
     (r"Trial by Jury", "Trial by Jury (opera)"),

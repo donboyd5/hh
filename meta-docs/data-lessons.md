@@ -58,7 +58,9 @@ is the index, not the implementation. Started 2026-08-31; dates mark when a less
   (`analytics/productions.py` counts real headcount for productions; `analytics/timing.py`
   proxies by registration count). Any new attendance table must say which it is using.
 - **Each Neon event is one performance**, not a production — multi-day runs are
-  reconstructed from title patterns plus a run gap. Theater patterns are exhaustive;
+  reconstructed from title patterns plus a run gap. Theater patterns are exhaustive for
+  events with registrations, but only if each new season's titles are added: four summer/fall
+  2026 shows were missing until 2026-12-16, so a real-data test now fails on any gap;
   one-off concerts are deliberately left unmatched (`analytics/productions.py`,
   `unmatched_events` for the audit).
 - **Canceled or moved events exist** and are excluded before attendance analysis

@@ -219,8 +219,9 @@ Each performance night is a separate Neon event (e.g. "Fun Home - Friday, Februa
 7:30 pm") — there is no field linking the nights of a run. Runs are therefore reconstructed by a
 manually curated mapping from event names to productions (`hh.analytics.productions`):
 
-- **Mapping.** Every theater event name matches exactly one production title pattern (coverage is
-  exhaustive and tested). For music and opera, only titles with multiple performances are mapped;
+- **Mapping.** Every theater event with registrations matches a production title pattern or an
+  exclusion (a test checks this against the latest Neon pull, so each new season's titles must be
+  added). Free, unticketed shows have no registrations and so no attendance here. For music and opera, only titles with multiple performances are mapped;
   one-off concerts cannot form a run and are dropped.
 - **Runs.** A production's performances are split into separate runs when consecutive dates are
   more than 45 days apart — this separates recurring titles (Winter Carnival of New Work,

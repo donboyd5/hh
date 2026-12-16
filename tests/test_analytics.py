@@ -134,6 +134,17 @@ def test_theater_productions_mapping_and_runs():
     assert match_production("Theater: Ondine - Friday, November 15") == "Ondine"
     assert match_production("Fun Home - Saturday, February 4 at 7:30 pm") == "Fun Home"
     assert match_production("Some Brand New Show") is None
+    # 2026 titles, as Neon spells them
+    assert match_production(
+        "Hadestown - Teen Edition Theater Performance - Friday, July 24th, 2026 at 7:00pm*SOLD OUT*"
+    ) == "Hadestown: Teen Edition (youth)"
+    assert match_production(
+        "Once Upon A Mattress - Youth Edition Theater Performance - August , 1st, 2026 at 7:00pm"
+    ) == "Once Upon a Mattress (youth)"
+    assert match_production(
+        "The Last Orchid Farm in Cuba - Saturday, August 22, 2026 at 7pm"
+    ) == "The Last Orchid Farm in Cuba"
+    assert match_production("Sylvia by A.R. Gurney Friday, October 2nd, 2026 at 7:30pm") == "Sylvia"
     assert is_excluded("The Mystery of Edwin Drood - Sat.Nov.25.7:30pm - Cancelled")
     assert is_excluded("The Mystery of Edwin Drood - Tues. Nov 21 at 10am")
     assert not is_excluded("The Mystery of Edwin Drood - Sun.Nov.26.2pm")
