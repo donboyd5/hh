@@ -59,13 +59,17 @@ def geocode_accounts(accounts: pd.DataFrame, *, max_workers: int = 16) -> pd.Dat
             lat.loc[idx] = ll[0]
             lon.loc[idx] = ll[1]
 
-    # 3. ZIP centroid fallback for accounts still without coordinates
+    # 3. ZIP centroid fallback for accounts still without coordinates. Neon exports a missing
+    # ZIP as "", not null, so blanks must be excluded explicitly: otherwise every no-ZIP account
+    # is grouped as one ZIP and placed at the median of the few street addresses lacking a ZIP.
+    has_zip = a["zip_code"].fillna("").astype(str).str.strip().ne("")
     have = lat.notna()
     centroids = None
-    if have.any():
-        geoed = a[have].assign(lat=lat[have].values, lon=lon[have].values)
+    known = have & has_zip
+    if known.any():
+        geoed = a[known].assign(lat=lat[known].values, lon=lon[known].values)
         centroids = geoed.groupby("zip_code")[["lat", "lon"]].median()
-    need = (~have) & a["zip_code"].notna()
+    need = (~have) & has_zip
     for idx in a.index[need]:
         z = a.at[idx, "zip_code"]
         if centroids is not None and z in centroids.index:
@@ -75,5 +79,7 @@ def geocode_accounts(accounts: pd.DataFrame, *, max_workers: int = 16) -> pd.Dat
 
     a["lat"] = lat
     a["lon"] = lon
-    a["geo_precision"] = precision.fillna("unmapped")
+    # an address that never resolved (blank street, or no geocoder match and no ZIP) has no
+    # location, so it must not keep the "street"/"household" label it was tried under
+    a["geo_precision"] = precision.where(lat.notna()).fillna("unmapped")
     return a

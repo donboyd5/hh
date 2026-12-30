@@ -205,7 +205,9 @@ fall 2025 annual appeal with those that were not.
 Distances are straight-line (haversine) from Hubbard Hall (25 E Main St, Cambridge NY) to each
 household, bucketed into half-open mile bands. Households whose only address is a PO box are
 placed at their ZIP's centroid and flagged "approximate"; they are excluded from the tight 1-mile
-count so it stays honest.
+count so it stays honest. Accounts that cannot be placed (no usable street address and no ZIP
+we can locate) are `unmapped`: they have no distance and are left out of every distance table and
+chart, including its percentages.
 
 ## Attendance headcount
 
