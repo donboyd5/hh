@@ -15,6 +15,10 @@
 3. **Adjustment.** OSRM minutes are multiplied by 0.90 (`ADJUSTMENT`). See below.
 4. **Count.** A block group's whole population counts as inside a cutoff if its center is.
 
+The village of Cambridge figure (1,788) is the 2020 Census count for GEOID 3611825, from the
+Census Bureau's TIGERweb service. Some websites show 1,809 to 1,820; those are the Bureau's later
+estimates bases, not the census count. The July 2025 estimate is 1,815.
+
 | Minutes | At 0.95 | **At 0.90 (used)** | At 0.85 | Unadjusted |
 |---|---:|---:|---:|---:|
 | 15 | 5,076 | **6,710** | 8,260 | 5,076 |
@@ -54,6 +58,10 @@ for Manchester and Albany but slower for Saratoga and Williamstown. Hence the 0.
   homes nearby.
 - **Events:** the six *Sunday in the Park with George* performances at the hall in June 2026, not
   the preview concert in Williamstown; and *Locally Sourced Live*, March 28, 2026.
+- **Classes:** enrollments in every class and camp that started in FY26 (July 2025 - June 2026).
+  Someone who took three classes counts three times. The youth-theatre showcases are left out:
+  Neon files them as classes, but their tickets are audience seats. Classes recorded with
+  payments but no attendees add nothing, so the total is slightly low.
 
 ## Limits
 

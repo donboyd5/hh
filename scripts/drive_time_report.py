@@ -9,18 +9,24 @@ from __future__ import annotations
 from datetime import date
 
 from hh import config, io
-from hh.analytics.attendee_origins import attendee_origins, band_counts
+from hh.analytics.attendee_origins import attendee_origins, band_counts, class_registrations
 from hh.geo import drive_time as dt
 
 # the en dash keeps out the preview concert, which was performed in Williamstown
 SUNDAY = r"sunday in the park with george –"
 LOCAL = r"locally sourced live"
+CLASS_FY = 2026  # July 2025 - June 2026, the year of both events
 OUTPUT = "drive-time-report.html"
 
 
 def rounded(n: int) -> str:
     """One significant figure: all the precision this method supports."""
     return f"{round(n, 1 - len(str(n))):,}"
+
+
+def share(n: int, total: int) -> str:
+    """Whole percent, but never "0%" for a band that has people in it."""
+    return "&lt;1%" if 0 < n / total < 0.005 else f"{n / total:.0%}"
 
 
 def event_stats(origins) -> dict:
@@ -52,26 +58,31 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return f"<table border='1' cellpadding='5'><tr>{head}</tr>{body}</table>"
 
 
-def report_html(population: dict, pop_low: dict, pop_high: dict, sun: dict, loc: dict) -> str:
+def report_html(
+    population: dict, pop_low: dict, pop_high: dict, sun: dict, loc: dict, cls: dict
+) -> str:
     pop_rows = [
         [f"{c} minutes", f"about {rounded(population[c])}", f"{population[c]:,}",
          f"{pop_low[c]:,} to {pop_high[c]:,}"]
         for c in dt.CUTOFFS
     ]
+    groups = (sun, loc, cls)
     band_rows = [
-        [b, f"{sun['counts'][b]}", f"{sun['counts'][b] / sun['known']:.0%}",
-         f"{loc['counts'][b]}", f"{loc['counts'][b] / loc['known']:.0%}"]
+        [b, *(c for g in groups for c in (f"{g['counts'][b]}",
+                                          share(g["counts"][b], g["known"])))]
         for b in dt.BANDS
     ]
-    band_rows.append(["<b>Known address</b>", f"<b>{sun['known']}</b>", "100%",
-                      f"<b>{loc['known']}</b>", "100%"])
-    band_rows.append(["No known address", f"{sun['total'] - sun['known']}", "",
-                      f"{loc['total'] - loc['known']}", ""])
+    band_rows.append(["<b>Known address</b>",
+                      *(c for g in groups for c in (f"<b>{g['known']}</b>", "100%"))])
+    band_rows.append(["No known address",
+                      *(c for g in groups for c in (f"{g['total'] - g['known']}", ""))])
     lo, hi = sun["over45_range"]
     return f"""<html><head><meta charset="utf-8"></head><body>
 <h1>How far people drive to Hubbard Hall</h1>
 <p>Prepared for the capital grant proposal, {date.today():%B %-d, %Y}. All figures are
 approximate.</p>
+<p><b>The village of Cambridge, home of Hubbard Hall, has {dt.VILLAGE_POPULATION:,} residents</b>
+(2020 Census).</p>
 
 <h2>Sentences you can use</h2>
 <ul>
@@ -84,6 +95,9 @@ drive away.</li>
 <li>By comparison, about {loc['over45']:.0%} of attendees at <i>Locally Sourced Live</i>, a
 March 2026 evening of regional music, live that far away, and {loc['within30']:.0%} live within 30
 minutes. For <i>Sunday in the Park</i>, {sun['within30']:.0%} live within 30 minutes.</li>
+<li>Our classes serve mainly nearby residents: {cls['within30']:.0%} of 2025-26 class enrollments
+with known addresses come from within a 30-minute drive, and about {cls['over45']:.0%} from more
+than 45 minutes away.</li>
 </ul>
 
 <h2>Population within a drive of Hubbard Hall</h2>
@@ -93,9 +107,12 @@ because Saratoga Springs, Troy, Albany and Schenectady lie near those cutoffs. C
 residents of all ages in the 2020 Census.</p>
 
 <h2>Where attendees live</h2>
-{table(["Drive time", "Sunday in the Park", "Share", "Locally Sourced Live", "Share"], band_rows)}
+{table(["Drive time", "Sunday in the Park", "Share", "Locally Sourced Live", "Share",
+        "Classes, 2025-26", "Share"], band_rows)}
 <p>Counts are people. <i>Sunday in the Park</i> covers all six performances at Hubbard Hall, June
-19-28, 2026; <i>Locally Sourced Live</i> was one evening, March 28, 2026.</p>
+19-28, 2026; <i>Locally Sourced Live</i> was one evening, March 28, 2026.
+Classes are enrollments in classes and camps from July 2025 through June 2026, so someone who took
+three classes counts three times. Audiences at the youth theater showcases are not included.</p>
 
 <h2>Before you quote these</h2>
 <ul>
@@ -104,15 +121,19 @@ residents of all ages in the 2020 Census.</p>
 visiting or have second homes nearby. Without them, {sun['over45_near']:.0%} of <i>Sunday</i>
 attendees live more than 45 minutes away.</li>
 <li><b>Some addresses are missing.</b> We have them for {sun['known']} of {sun['total']}
-<i>Sunday</i> attendees ({sun['known'] / sun['total']:.0%}) and {loc['known']} of {loc['total']}
-at <i>Locally Sourced Live</i> ({loc['known'] / loc['total']:.0%}).</li>
+<i>Sunday</i> attendees ({sun['known'] / sun['total']:.0%}), {loc['known']} of {loc['total']}
+at <i>Locally Sourced Live</i> ({loc['known'] / loc['total']:.0%}), and {cls['known']} of
+{cls['total']} class enrollments ({cls['known'] / cls['total']:.0%}).</li>
 <li><b>Whole parties are counted at the ticket buyer's address.</b> The counts rest on
 {sun['buyers']} buyers for <i>Sunday</i> and {loc['buyers']} for <i>Locally Sourced Live</i>, and
 someone who came to two performances counts twice. Counting each buyer once,
 {sun['buyers_over45'] / sun['buyers']:.0%} of <i>Sunday</i> buyers live more than 45 minutes away
 ({sun['buyers_over45']} of {sun['buyers']}), against {loc['buyers_over45'] / loc['buyers']:.0%} for
-<i>Locally Sourced Live</i> ({loc['buyers_over45']} of {loc['buyers']}).</li>
-<li><b>This compares two events,</b> not all theater with all music.</li>
+<i>Locally Sourced Live</i> ({loc['buyers_over45']} of {loc['buyers']}) and
+{cls['buyers_over45'] / cls['buyers']:.0%} for classes ({cls['buyers_over45']} of
+{cls['buyers']}).</li>
+<li><b>The two performance columns are single productions,</b> not all theater and all music. The
+classes column is a full year.</li>
 </ul>
 
 <h2>How we did it</h2>
@@ -151,6 +172,7 @@ def main() -> None:
         dt.population_within(bg, fast),
         event_stats(attendee_origins(regs, accounts, bg, SUNDAY)),
         event_stats(attendee_origins(regs, accounts, bg, LOCAL)),
+        event_stats(attendee_origins(class_registrations(regs, CLASS_FY), accounts, bg)),
     ).replace("{n_bg}", f"{len(bg):,}")
     path = config.layer_dir("processed") / OUTPUT
     path.write_text(html, encoding="utf-8")

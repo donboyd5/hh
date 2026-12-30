@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from hh.analytics.attendee_origins import attendee_origins, band_counts
+from hh.analytics.attendee_origins import attendee_origins, band_counts, class_registrations
 from hh.geo import drive_time as dt
 
 BG = pd.DataFrame(
@@ -60,3 +60,19 @@ def test_attendees_counted_at_buyer_address_and_unknowns_left_out():
     assert counts["Under 15 min"] == 2
     assert counts["Over 60 min"] == 3
     assert counts.sum() == 5  # the 4 with no known address are not in any band
+
+
+def test_class_registrations_keep_one_year_and_drop_showcases():
+    regs = pd.DataFrame(
+        {
+            "event_name": [
+                "Tap 1", "Tap 1", "Honk JR - Youth Theatre Performance - Friday",
+                "Bollywood Dance for Performance (Ages 16+)", "Big Show",
+            ],
+            "event_majorcat": ["class", "class", "class", "class", "performance"],
+            "starts_on": pd.to_datetime(
+                ["2025-07-01", "2025-06-30", "2025-08-01", "2026-02-02", "2025-09-01"]
+            ),
+        }
+    )
+    assert list(class_registrations(regs, 2026).index) == [0, 3]
