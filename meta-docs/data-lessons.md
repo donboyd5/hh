@@ -161,6 +161,11 @@ is the index, not the implementation. Started 2026-08-31; dates mark when a less
 
 ## Process lessons
 
+- **Neon exports missing fields as `""`, not null.** `notna()` / `fillna()` checks do not catch
+  them. Until 2026-12-30 every no-ZIP account (414) was grouped as one blank "ZIP" and placed at
+  the median of the few street addresses lacking a ZIP - a made-up point 27 miles away. That
+  inflated the 20+ mile band (theater registrations 30%, corrected 25%). Test blank strings
+  explicitly in any grouping or fallback key.
 - **Rebuild and compare before trusting a variant.** The sent email table was regenerated
   from the pull and verified cell-by-listed-cell before using the same code path for the
   six alternatives (2026-08-31).
