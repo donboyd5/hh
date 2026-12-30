@@ -1,0 +1,63 @@
+# Drive times to Hubbard Hall - method
+
+*Supports the drive-time report for the capital grant proposal (December 2026). Rebuild with
+`python scripts/drive_time_report.py` after `scripts/build.py`; it writes
+`data/20_processed/drive-time-report.html`. Rough by design: quote round numbers.*
+
+## Population within 15, 30, 45 and 60 minutes
+
+1. **People.** 2020 Census centers of population for block groups in NY, VT and MA
+   (`www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/`), kept if within 65 straight-line
+   miles of the hall: 1,472 block groups. Finer than ZIP codes, and just as easy to get.
+2. **Minutes.** The public OSRM server (`router.project-osrm.org`) gives the driving time from the
+   hall to each center over OpenStreetMap roads, without traffic. Results are cached in
+   `data/90_cache/drive_time_block_groups.parquet`; use `block_group_times(refresh=True)` to redo.
+3. **Adjustment.** OSRM minutes are multiplied by 0.90 (`ADJUSTMENT`). See below.
+4. **Count.** A block group's whole population counts as inside a cutoff if its center is.
+
+| Minutes | At 0.95 | **At 0.90 (used)** | At 0.85 | Unadjusted |
+|---|---:|---:|---:|---:|
+| 15 | 5,076 | **6,710** | 8,260 | 5,076 |
+| 30 | 39,690 | **48,630** | 55,795 | 33,760 |
+| 45 | 154,729 | **206,914** | 272,671 | 126,321 |
+| 60 | 540,598 | **624,631** | 774,671 | 474,444 |
+
+## Why 0.90
+
+This is a judgment, not a fitted value. Don, who knows these drives, said the unadjusted times
+seem slow. Minutes from the hall:
+
+| To | OSRM | OSRM x 0.90 | Valhalla | Hubbard Hall directions page |
+|---|---:|---:|---:|---:|
+| Greenwich NY | 14 | 13 | 13 | |
+| Bennington VT | 33 | 30 | 31 | |
+| Saratoga Springs NY | 42 | 38 | 41 | 45 |
+| Manchester VT | 43 | 39 | 39 | 35 |
+| Williamstown MA | 48 | 43 | 43 | about 60 |
+| Glens Falls NY | 53 | 48 | 47 | |
+| Troy NY | 56 | 50 | 55 | |
+| Albany NY | 65 | 59 | 63 | about 60 |
+
+The evidence is mixed. Valhalla, a second OpenStreetMap router, averages about 5% faster than
+OSRM over 13 towns. The directions page (<https://hubbardhall.org/visit/directions/>) is faster
+for Manchester and Albany but slower for Saratoga and Williamstown. Hence the 0.85-0.95 range.
+
+## Where attendees live
+
+- **People, not orders:** SUCCEEDED attendees on each Neon registration, placed at the ticket
+  buyer's address. Someone who came to two performances counts twice.
+- **Drive time:** that of the block group whose center is nearest the home. The matching runs
+  locally: **no patron address or coordinate is sent to the routing service.**
+- **Unknown addresses** (including the cash-drawer account) are left out of the percentages and
+  reported separately.
+- **Over 60 straight-line miles** is its own band. Those buyers may be visitors or have second
+  homes nearby.
+- **Events:** the six *Sunday in the Park with George* performances at the hall in June 2026, not
+  the preview concert in Williamstown; and *Locally Sourced Live*, March 28, 2026.
+
+## Limits
+
+- Addresses show where buyers live, not the trip they made.
+- *Locally Sourced Live* was one evening, so its shares beyond 30 minutes rest on a few buyers.
+- Two events do not stand for all theater and all music.
+- The routing service ignores traffic and winter roads.
