@@ -26,6 +26,9 @@ OSRM_TABLE_URL = "https://router.project-osrm.org/table/v1/driving/"
 OSRM_BATCH = 90  # the public server allows 100 points per request
 
 VENUE = (43.0284, -73.3812)  # 25 E Main St, Cambridge NY
+# 2020 Census count (POP100) for Cambridge village, GEOID 3611825, from the Census Bureau's
+# TIGERweb tigerWMS_Census2020 service, layer 26 - the same census as the block groups
+VILLAGE_POPULATION = 1_788
 CUTOFFS = (15, 30, 45, 60)
 BANDS = ("Under 15 min", "15-30 min", "30-45 min", "45-60 min", "Over 60 min", "Over 60 miles")
 FAR_MILES = 60  # straight-line; beyond this buyers may be visitors or second-home owners
