@@ -12,39 +12,41 @@
 2. **Minutes.** The public OSRM server (`router.project-osrm.org`) gives the driving time from the
    hall to each center over OpenStreetMap roads, without traffic. Results are cached in
    `data/90_cache/drive_time_block_groups.parquet`; use `block_group_times(refresh=True)` to redo.
-3. **Adjustment.** OSRM minutes are multiplied by 0.90 (`ADJUSTMENT`). See below.
+3. **Adjustment.** OSRM minutes are multiplied by 0.95 (`ADJUSTMENT`). See below.
 4. **Count.** A block group's whole population counts as inside a cutoff if its center is.
 
 The village of Cambridge figure (1,788) is the 2020 Census count for GEOID 3611825, from the
 Census Bureau's TIGERweb service. Some websites show 1,809 to 1,820; those are the Bureau's later
 estimates bases, not the census count. The July 2025 estimate is 1,815.
 
-| Minutes | At 0.95 | **At 0.90 (used)** | At 0.85 | Unadjusted |
-|---|---:|---:|---:|---:|
-| 15 | 5,076 | **6,710** | 8,260 | 5,076 |
-| 30 | 39,690 | **48,630** | 55,795 | 33,760 |
-| 45 | 154,729 | **206,914** | 272,671 | 126,321 |
-| 60 | 540,598 | **624,631** | 774,671 | 474,444 |
+| Minutes | Unadjusted | **At 0.95 (used)** | At 0.90 |
+|---|---:|---:|---:|
+| 15 | 5,076 | **5,076** | 6,710 |
+| 30 | 33,760 | **39,690** | 48,630 |
+| 45 | 126,321 | **154,729** | 206,914 |
+| 60 | 474,444 | **540,598** | 624,631 |
 
-## Why 0.90
+## Why 0.95
 
 This is a judgment, not a fitted value. Don, who knows these drives, said the unadjusted times
 seem slow. Minutes from the hall:
 
-| To | OSRM | OSRM x 0.90 | Valhalla | Hubbard Hall directions page |
+| To | OSRM | OSRM x 0.95 | Valhalla | Hubbard Hall directions page |
 |---|---:|---:|---:|---:|
 | Greenwich NY | 14 | 13 | 13 | |
-| Bennington VT | 33 | 30 | 31 | |
-| Saratoga Springs NY | 42 | 38 | 41 | 45 |
-| Manchester VT | 43 | 39 | 39 | 35 |
-| Williamstown MA | 48 | 43 | 43 | about 60 |
-| Glens Falls NY | 53 | 48 | 47 | |
-| Troy NY | 56 | 50 | 55 | |
-| Albany NY | 65 | 59 | 63 | about 60 |
+| Bennington VT | 33 | 31 | 31 | |
+| Saratoga Springs NY | 42 | 40 | 41 | 45 |
+| Manchester VT | 43 | 41 | 39 | 35 |
+| Williamstown MA | 48 | 46 | 43 | about 60 |
+| Glens Falls NY | 53 | 50 | 47 | |
+| Troy NY | 56 | 53 | 55 | |
+| Albany NY | 65 | 62 | 63 | about 60 |
 
-The evidence is mixed. Valhalla, a second OpenStreetMap router, averages about 5% faster than
+The evidence is mixed. Valhalla, a second OpenStreetMap router, averages about 6% faster than
 OSRM over 13 towns. The directions page (<https://hubbardhall.org/visit/directions/>) is faster
-for Manchester and Albany but slower for Saratoga and Williamstown. Hence the 0.85-0.95 range.
+for Manchester and Albany but slower for Saratoga and Williamstown. The first
+versions of the report used 0.90; Don chose 0.95 (2026-12-30), which is close to Valhalla's average.
+The reported range runs from 0.90 to no adjustment.
 
 ## Where attendees live
 

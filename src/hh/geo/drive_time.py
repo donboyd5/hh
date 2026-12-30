@@ -34,8 +34,8 @@ BANDS = ("Under 15 min", "15-30 min", "30-45 min", "45-60 min", "Over 60 min", "
 FAR_MILES = 60  # straight-line; beyond this buyers may be visitors or second-home owners
 ROUTED_MILES = 65  # block groups routed; must exceed FAR_MILES so every nearer home has a match
 
-ADJUSTMENT = 0.90
-ADJUSTMENT_RANGE = (0.85, 0.95)
+ADJUSTMENT = 0.95
+ADJUSTMENT_RANGE = (0.90, 1.00)
 
 CACHE_FILE = "drive_time_block_groups.parquet"
 
