@@ -20,8 +20,9 @@ OUTPUT = "drive-time-report.html"
 
 
 def rounded(n: int) -> str:
-    """One significant figure: all the precision this method supports."""
-    return f"{round(n, 1 - len(str(n))):,}"
+    """Round to one digit, or two from 100,000 up, where one digit would distort the figure."""
+    digits = 2 if n >= 100_000 else 1
+    return f"{round(n, digits - len(str(n))):,}"
 
 
 def share(n: int, total: int) -> str:
@@ -142,9 +143,9 @@ classes column is a full year.</li>
 600 to 2,000 people) in New York, Vermont and Massachusetts, each placed at its center of
 population.</li>
 <li><b>Drive times:</b> OpenStreetMap roads, using the public OSRM routing service, without
-traffic. We cut its times by {1 - dt.ADJUSTMENT:.0%} because they ran slow against local
-experience, a second routing service, and some published times. The plausible range uses cuts of
-{1 - dt.ADJUSTMENT_RANGE[1]:.0%} and {1 - dt.ADJUSTMENT_RANGE[0]:.0%}. Over that range,
+traffic. We cut its times by {1 - dt.ADJUSTMENT:.0%} because they seem slow to people who
+know these roads and a second routing service averaged about 6% faster. The plausible range runs
+from no cut to a {1 - dt.ADJUSTMENT_RANGE[0]:.0%} cut. Over that range,
 <i>Sunday</i>'s share beyond 45 minutes runs from {lo:.0%} to {hi:.0%}.</li>
 <li><b>Attendees:</b> ticket records from Neon, Hubbard Hall's ticketing and donor system. Each
 address takes the drive time of its nearest block group. No attendee address was sent to the
