@@ -45,14 +45,16 @@ statements conflict, the rule that is more specific to Hubbard Hall wins.
 
 ## Google Drive deliverables (Docs and Sheets)
 
-- **Never overwrite or replace a Google Doc that people may have commented on.** Colleagues
-  leave comments in the Drive copies of deliverables (e.g. "Final mailing list - draft 1");
-  those comments are decisions and must never be lost. Publish each new version as a
-  **new file under a new name** carrying a version number and date (e.g.
-  "Final mailing list - draft 1 - v2 2026-09-13"), and leave every earlier Doc exactly as
-  it is - do not trash it, do not rewrite its contents, do not "update in place".
-- Before touching any Drive file, read it with comments included; if it has comment
-  threads, treat it as read-only and tell Don what the comments say.
+- **Keep one Google Doc per deliverable and update it in place** (Don, 2026-12-30). Google's
+  version history keeps the earlier versions, so do not make a new Doc for each revision,
+  and keep version numbers out of the title.
+- **Word files are the opposite: save each version under a new name** (a version number or
+  date), because a Word file carries no such history.
+- **Never lose colleagues' comments.** They leave comments in the Drive copies of
+  deliverables, and those comments are decisions. Before touching any Drive file, read it
+  with comments included. If it has comment threads, tell Don what they say before editing.
+  Change only the text and table cells that need it; never replace the whole body, which
+  would detach the comments from the text they refer to.
 - **Do not build Drive Sheets from CSV. Hand the xlsx to Don and let him upload it**
   (Don, 2026-09-15). The assistant's Drive tool takes content inline only - there is no
   "upload this path" - so a CSV Sheet means retyping every row through the model. That is
